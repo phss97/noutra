@@ -1,38 +1,52 @@
 # Noutra
 
-Highlight text and press a shortcut to replace it with a translation in the same app. Noutra runs on your Mac using a local GGUF model or Apple Intelligence.
+**Translate selected text in place on your Mac.** Highlight a sentence in an editable field and press **⌃⌥T** to replace it with a translation. Noutra runs locally with a GGUF model or Apple Intelligence.
 
 ![Noutra’s Iris app icon and macOS menu bar preview](docs/noutra.png)
 
-| Shortcut | Action |
-| --- | --- |
-| `⌃⌥T` | Translate the selection to your default language and replace it |
-| `⌃⌥⇧T` | Pick a language, then translate the selection |
+## Install
 
-You can change both shortcuts in settings.
+Noutra is available as a **source build** for macOS 26 or later, tested on Apple Silicon. There is no published DMG or Homebrew cask yet.
 
-## Install from source
+You need Apple’s Command Line Tools or Xcode with Swift 6.2+ and the macOS 26 SDK or newer. If you don’t have the tools, run `xcode-select --install` in Terminal and finish the installation first.
 
-Use macOS 26 or later and Swift 6.2 or newer. Install Apple’s Command Line Tools with `xcode-select --install` if needed. This build has been tested on Apple Silicon.
+In a folder where you want to keep the source, run this command once.
 
 ```sh
-git clone https://github.com/phss97/noutra.git
-cd noutra
-./scripts/build-app.sh --install
-open /Applications/Noutra.app
+git clone https://github.com/phss97/noutra.git && ./noutra/install.sh
 ```
 
-The build script fetches a pinned llama.cpp framework, checks its SHA-256 digest, and signs the app locally. Run `./scripts/build-app.sh` without `--install` to build only.
+The [installer](install.sh) downloads a pinned llama.cpp framework from GitHub, verifies its SHA-256 checksum, builds and signs Noutra locally, then opens `/Applications/Noutra.app`. Model downloads are optional and start only when you request one. Keep the `noutra` folder for updates.
 
-### Upgrading from Presto
+## Your first translation
 
-The installer closes the old app and saves a ZIP in `~/Library/Application Support/Noutra/Backups` before replacing it. Noutra keeps Presto’s macOS bundle identifier and reuses your settings, shortcuts and downloaded models.
+1. In Noutra, click **Open Accessibility Settings** and enable Noutra. This lets it read and replace selected text.
+2. Under **Shortcuts & Language**, choose your default target language.
+3. Under **Translation Model**, download **Gemma 4 E4B** (~5 GB), select **Apple Intelligence** if available, or use **Add Model…** to choose a local GGUF.
+4. Open TextEdit, select a sentence and try a shortcut.
 
-### First launch
+| Shortcut | Action |
+| --- | --- |
+| `⌃⌥T` (Control + Option + T) | Translate to your default language |
+| `⌃⌥⇧T` (Control + Option + Shift + T) | Choose a target language for this translation |
 
-1. Grant Noutra Accessibility access in System Settings → Privacy & Security → Accessibility.
-2. Pick a target language, then download Gemma or choose an available engine. Apple Intelligence needs to be enabled for the system model.
-3. Close Settings to continue in the background. Open Noutra again to change settings or quit. The installed app requests login startup on first launch. You can turn it off under General.
+Closing Settings keeps Noutra running. Reopen it from Applications to change shortcuts or quit. On first launch from `/Applications`, Noutra requests startup at login. Turn it off under **General → Open at Login**.
+
+## Update
+
+From the folder containing your `noutra` checkout, run the following command. Save any work in progress first, since the installer closes the previous copy.
+
+```sh
+git -C noutra pull --ff-only && ./noutra/install.sh
+```
+
+**Upgrading from Presto?** Use the install command above for a new checkout. Noutra keeps Presto’s bundle identifier and reuses your settings, shortcuts and models. The installer backs up a matching Presto app in the destination folder to `~/Library/Application Support/Noutra/Backups` before replacing it.
+
+## Troubleshooting
+
+- **The shortcut does nothing.** Check that Noutra is running, the model is ready and Accessibility shows **Granted**. After a rebuild, you may need to remove the old entry under **System Settings → Privacy & Security → Accessibility** and add the installed app again.
+- **You can’t write to /Applications.** From the source folder, run `mkdir -p "$HOME/Applications" && ./install.sh --dir "$HOME/Applications"`. Use the same destination for updates. Automatic login setup only runs for installs in `/Applications`.
+- **You already have the source.** Run `./install.sh` inside the checkout. Use `./install.sh --no-open` to install without launching the app.
 
 ## Privacy
 
@@ -50,25 +64,28 @@ Noutra checks the GGUF file header when adding files. Model architecture and cha
 
 Under **Settings → Advanced → Prompt & Behavior**, you can toggle keeping embedded foreign words when mixing languages (on by default) and add custom instructions to the translation system prompt.
 
-## Keep Accessibility access across rebuilds
+## Building from source
 
-By default the build is signed ad hoc, so macOS treats every rebuild as a new app and you must grant Accessibility again. To avoid that, create a local signing certificate once if you don’t already have one.
+Run these commands inside the checkout.
+
+| Command | Action |
+| --- | --- |
+| `./scripts/build-app.sh` | Build and verify `dist/Noutra.app` without installing it |
+| `./scripts/build-app.sh --bundle-model [file.gguf]` | Include a local model in the bundle, using Gemma 4 E4B by default |
+| `./scripts/setup-llamacpp.sh && swift test` | Prepare the framework and run the tests |
+
+### Keep Accessibility access across rebuilds
+
+Without a local signing identity the build uses an ad hoc signature. To help macOS recognize the app across rebuilds, you can create a local signing certificate once.
 
 1. Open Keychain Access → Certificate Assistant → Create a Certificate.
 2. Name it `Noutra Local Signing`, choose **Self Signed Root** and **Code Signing**, then click Create.
 
 The build script reuses an existing `Presto Local Signing` certificate when present. To select a certificate explicitly, set `NOUTRA_SIGN_IDENTITY`. The previous `PRESTO_SIGN_IDENTITY` variable also works.
 
-## Build options
+### Distribution
 
-| Option | Effect |
-| --- | --- |
-| `--install [dir]` | Install the app to `/Applications`, or to `dir` |
-| `--bundle-model [file.gguf]` | Ship a local model inside the app (Gemma 4 E4B by default) |
-
-## Tests and distribution
-
-Run `./scripts/setup-llamacpp.sh` before `swift test` on a new checkout. For local disk images, Developer ID signing, GitHub Releases and a Homebrew tap, see the [release guide](docs/RELEASING.md).
+For local disk images, Developer ID signing, GitHub Releases and a Homebrew tap, see the [release guide](docs/RELEASING.md).
 
 ## License
 
