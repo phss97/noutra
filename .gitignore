@@ -4,3 +4,12 @@
 Vendor/
 dist/
 *.gguf
+.claude/
+.env
+.env.*
+*.p12
+*.p8
+*.key
+*.pem
+*.dmg
+*.app/

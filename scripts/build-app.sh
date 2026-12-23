@@ -47,9 +47,9 @@ done
 
 echo "Building ${APP_NAME} (release)..."
 cd "${ROOT_DIR}"
-swift build --disable-sandbox -c release
+swift build -c release
 
-BIN_PATH="$(swift build --disable-sandbox -c release --show-bin-path)"
+BIN_PATH="$(swift build -c release --show-bin-path)"
 EXECUTABLE_SRC="${BIN_PATH}/${APP_NAME}"
 
 if [[ ! -f "${EXECUTABLE_SRC}" ]]; then
@@ -79,6 +79,8 @@ fi
 
 cp -R "${LLAMA_FRAMEWORK_SRC}" "${FRAMEWORKS_DIR}/llama.framework"
 
+cp "${ROOT_DIR}/LICENSE" "${RESOURCES_DIR}/LICENSE"
+cp -R "${ROOT_DIR}/Licenses" "${RESOURCES_DIR}/Licenses"
 cp -R "${ROOT_DIR}/Sources/Noutra/Fonts" "${RESOURCES_DIR}/Fonts"
 
 echo "Generating AppIcon.icns..."
@@ -141,9 +143,9 @@ cat > "${CONTENTS_DIR}/Info.plist" <<EOF
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.2</string>
+    <string>1.3.0</string>
     <key>CFBundleVersion</key>
-    <string>3</string>
+    <string>4</string>
     <key>LSMinimumSystemVersion</key>
     <string>26.0</string>
     <key>LSUIElement</key>
@@ -163,32 +165,23 @@ if [[ -z "${NOUTRA_SIGN_IDENTITY:-}" && -z "${PRESTO_SIGN_IDENTITY:-}" ]] &&
     security find-identity -p codesigning | grep -F '"Presto Local Signing"' >/dev/null; then
   SIGN_IDENTITY="Presto Local Signing"
 fi
-if ! security find-identity -p codesigning | grep -q "\"${SIGN_IDENTITY}\""; then
-  echo "Warning: signing identity \"${SIGN_IDENTITY}\" not found; using an ad-hoc signature." >&2
-  echo "         Accessibility permission will need to be re-granted after each install." >&2
-  SIGN_IDENTITY="-"
+SIGN_OPTIONS=(--force --sign "${SIGN_IDENTITY}")
+if [[ "${SIGN_IDENTITY}" == "Developer ID Application: "* ]]; then
+  SIGN_OPTIONS+=(--options runtime --timestamp)
+elif ! security find-identity -p codesigning | grep -F "\"${SIGN_IDENTITY}\"" >/dev/null; then
+  if [[ -n "${NOUTRA_SIGN_IDENTITY:-}${PRESTO_SIGN_IDENTITY:-}" && "${SIGN_IDENTITY}" != "-" ]]; then
+    echo "Requested signing identity unavailable." >&2
+    exit 1
+  fi
+  echo "Using an ad-hoc signature. Accessibility may need to be granted again." >&2
+  SIGN_OPTIONS=(--force --sign -)
 fi
 
-echo "Signing ${APP_BUNDLE} (identity: ${SIGN_IDENTITY})..."
-codesign --force --sign "${SIGN_IDENTITY}" "${FRAMEWORKS_DIR}/llama.framework"
-codesign --force --deep --sign "${SIGN_IDENTITY}" "${APP_BUNDLE}"
-touch "${APP_BUNDLE}"
-
-echo "Built and signed: ${APP_BUNDLE}"
+codesign "${SIGN_OPTIONS[@]}" "${FRAMEWORKS_DIR}/llama.framework"
+codesign "${SIGN_OPTIONS[@]}" "${APP_BUNDLE}"
+codesign --verify --deep --strict "${APP_BUNDLE}"
+echo "Built and verified: ${APP_BUNDLE}"
 
 if [[ "${INSTALL_APP}" -eq 1 ]]; then
-  INSTALLED_BUNDLE="${INSTALL_DIR}/${APP_NAME}.app"
-  echo "Installing to ${INSTALLED_BUNDLE}..."
-  pkill -f "${APP_NAME}.app/Contents/MacOS/${APP_NAME}" 2>/dev/null || true
-  LEGACY_BUNDLE="${INSTALL_DIR}/Presto.app"
-  if [[ -f "${LEGACY_BUNDLE}/Contents/Info.plist" ]] &&
-      [[ "$(plutil -extract CFBundleIdentifier raw "${LEGACY_BUNDLE}/Contents/Info.plist")" == "${BUNDLE_ID}" ]]; then
-    echo "Quit the previous Presto build to avoid shortcut conflicts. The old app remains at ${LEGACY_BUNDLE}."
-  fi
-  sleep 0.3
-  rm -rf "${INSTALLED_BUNDLE}"
-  ditto "${APP_BUNDLE}" "${INSTALLED_BUNDLE}"
-  touch "${INSTALLED_BUNDLE}"
-  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "${INSTALLED_BUNDLE}" 2>/dev/null || true
-  echo "Installed: ${INSTALLED_BUNDLE}"
+  "${ROOT_DIR}/scripts/install-app.sh" "${INSTALL_DIR}"
 fi
