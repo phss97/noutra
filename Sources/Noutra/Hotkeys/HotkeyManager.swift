@@ -115,7 +115,7 @@ public struct KeyShortcut: Codable, Equatable, Sendable {
 
 private let hotkeySignature: OSType = 0x5052_5354 // 'PRST'
 
-private func prestoHotkeyEventHandler(
+private func noutraHotkeyEventHandler(
     nextHandler: EventHandlerCallRef?,
     event: EventRef?,
     userData: UnsafeMutableRawPointer?
@@ -166,7 +166,7 @@ public final class HotkeyManager {
         )
         InstallEventHandler(
             GetApplicationEventTarget(),
-            prestoHotkeyEventHandler,
+            noutraHotkeyEventHandler,
             1,
             &eventSpec,
             nil,

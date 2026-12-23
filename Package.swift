@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "Presto",
+    name: "Noutra",
     platforms: [
         .macOS(.v26)
     ],
     products: [
-        .executable(name: "Presto", targets: ["Presto"])
+        .executable(name: "Noutra", targets: ["Noutra"])
     ],
     targets: [
         .binaryTarget(
@@ -15,9 +15,9 @@ let package = Package(
             path: "Vendor/llama.xcframework"
         ),
         .executableTarget(
-            name: "Presto",
+            name: "Noutra",
             dependencies: ["llama"],
-            path: "Sources/Presto",
+            path: "Sources/Noutra",
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("SwiftUI"),

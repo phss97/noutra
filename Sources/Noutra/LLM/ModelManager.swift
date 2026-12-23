@@ -97,7 +97,17 @@ public final class ModelManager {
 
     public var modelsDirectoryURL: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return appSupport.appendingPathComponent("Presto/Models", isDirectory: true)
+        return Self.modelsDirectory(in: appSupport)
+    }
+
+    static func modelsDirectory(in appSupport: URL) -> URL {
+        // Reuse existing downloads in place, including custom GGUFs referenced by path.
+        let legacy = appSupport.appendingPathComponent("Presto/Models", isDirectory: true)
+        var isDirectory: ObjCBool = false
+        if FileManager.default.fileExists(atPath: legacy.path, isDirectory: &isDirectory), isDirectory.boolValue {
+            return legacy
+        }
+        return appSupport.appendingPathComponent("Noutra/Models", isDirectory: true)
     }
 
     public func modelFileURL(for model: LocalModel) -> URL {
@@ -323,7 +333,7 @@ private final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegat
 
         // Copy to a stable temporary file before URLSession deletes `location` upon return
         let stableTemp = FileManager.default.temporaryDirectory
-            .appendingPathComponent("presto-model-\(UUID().uuidString).gguf")
+            .appendingPathComponent("noutra-model-\(UUID().uuidString).gguf")
         do {
             try FileManager.default.moveItem(at: location, to: stableTemp)
             onComplete(.success(stableTemp))

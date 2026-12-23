@@ -179,7 +179,7 @@ public final class TranslationCoordinator {
         guard PermissionsManager.shared.isAccessibilityGranted else {
             PermissionsManager.shared.requestAccessibilityPrompt()
             onAccessibilityMissing?()
-            showTemporaryHUD(.error(message: "Grant Accessibility permission to Presto"), near: NSEvent.mouseLocation, duration: 3.2)
+            showTemporaryHUD(.error(message: "Grant Accessibility permission to Noutra"), near: NSEvent.mouseLocation, duration: 3.2)
             return
         }
 
@@ -198,7 +198,7 @@ public final class TranslationCoordinator {
         guard PermissionsManager.shared.isAccessibilityGranted else {
             PermissionsManager.shared.requestAccessibilityPrompt()
             onAccessibilityMissing?()
-            showTemporaryHUD(.error(message: "Grant Accessibility permission to Presto"), near: NSEvent.mouseLocation, duration: 3.2)
+            showTemporaryHUD(.error(message: "Grant Accessibility permission to Noutra"), near: NSEvent.mouseLocation, duration: 3.2)
             return
         }
 
@@ -334,7 +334,7 @@ public final class TranslationCoordinator {
         }
 
         throw NSError(
-            domain: "Presto",
+            domain: "Noutra",
             code: 1,
             userInfo: [NSLocalizedDescriptionKey: missingEngineMessage(for: primary)]
         )
@@ -345,7 +345,7 @@ public final class TranslationCoordinator {
         case .appleOnly:
             return appleBackend.availabilityStatus().statusDescription
         case .custom:
-            return "Choose a custom .gguf model in Presto settings"
+            return "Choose a custom .gguf model in Noutra settings"
         case .hyMT2, .gemma4E4B, .qwen35:
             let name = primary.displayName
             if let model = primary.localModel,
@@ -353,7 +353,7 @@ public final class TranslationCoordinator {
                ModelManager.shared.downloadingModel == model {
                 return "Downloading \(name)…"
             }
-            return "Download \(name) in Presto settings"
+            return "Download \(name) in Noutra settings"
         }
     }
 

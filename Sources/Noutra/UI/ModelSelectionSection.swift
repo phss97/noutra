@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Model list used in Presto settings: one row per engine, each with its own download action.
+/// Model list used in Noutra settings: one row per engine, each with its own download action.
 struct ModelSelectionSection: View {
     @Bindable private var preferences = AppPreferences.shared
     private let modelManager = ModelManager.shared
@@ -26,7 +26,7 @@ struct ModelSelectionSection: View {
                 }
             }
 
-            Text("Presto switches to the fallback only when the selected model isn't ready. Nothing is downloaded until you click Download.")
+            Text("Noutra switches to the fallback only when the selected model isn't ready. Nothing is downloaded until you click Download.")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -176,7 +176,7 @@ struct ModelSelectionSection: View {
         guard modelManager.isGGUFFile(url) else {
             let alert = NSAlert()
             alert.messageText = "Not a GGUF model"
-            alert.informativeText = "Choose a file that starts with GGUF. Presto runs llama.cpp models in GGUF format only."
+            alert.informativeText = "Choose a file that starts with GGUF. Noutra runs llama.cpp models in GGUF format only."
             alert.runModal()
             return
         }

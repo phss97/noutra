@@ -44,7 +44,7 @@ public struct TranslationHUDView: View {
     private var leadingIndicator: some View {
         switch coordinator.hudStatus {
         case .idle:
-            PrestoTemplateMarkView(size: 15)
+            NoutraTemplateMarkView(size: 15)
                 .opacity(0.75)
         case .loadingModel, .translating:
             ProgressView()
@@ -63,7 +63,7 @@ public struct TranslationHUDView: View {
     private var primaryText: String {
         switch coordinator.hudStatus {
         case .idle:
-            return "Presto"
+            return "Noutra"
         case .loadingModel(let languageName):
             return "Loading local model for \(languageName)…"
         case .translating(let languageName, _):

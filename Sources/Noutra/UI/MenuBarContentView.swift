@@ -11,8 +11,8 @@ public struct MenuBarContentView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                PrestoAppIconView(size: 20)
-                Text("Presto")
+                NoutraAppIconView(size: 20)
+                Text("Noutra")
                     .font(.system(size: 13, weight: .semibold))
                 Spacer()
                 Text(preferences.enginePreference.shortTitle)
@@ -29,7 +29,7 @@ public struct MenuBarContentView: View {
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(.orange)
 
-                    Text("Presto needs Accessibility access to read & replace highlighted text.")
+                    Text("Noutra needs Accessibility access to read & replace highlighted text.")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -105,7 +105,7 @@ public struct MenuBarContentView: View {
 
                 Spacer()
 
-                Button("Quit Presto") {
+                Button("Quit Noutra") {
                     NSApplication.shared.terminate(nil)
                 }
                 .buttonStyle(.plain)

@@ -1,6 +1,6 @@
-# Presto
+# Noutra
 
-Presto translates the text you highlight, in any app, with a keyboard shortcut. Translation runs on your Mac: it uses Apple Intelligence when available and falls back to a local model through llama.cpp. No text leaves your machine.
+Noutra translates the text you highlight, in any app, with a keyboard shortcut. Translation runs on your Mac: it uses Apple Intelligence when available and falls back to a local model through llama.cpp. No text leaves your machine.
 
 | Shortcut | Action |
 | --- | --- |
@@ -27,36 +27,38 @@ Settings → Translation Model lists one row per engine, each with its own actio
 | Apple Intelligence | No download. Some text may be refused by Apple's on-device model |
 | Custom GGUF | Any GGUF file on your Mac, chosen with the file picker |
 
-Click **Download** on a local model and Presto stores it in `~/Library/Application Support/Presto/Models`. Switching back to a model you already downloaded is instant.
+Click **Download** on a local model and Noutra stores it in `~/Library/Application Support/Noutra/Models`. Switching back to a model you already downloaded is instant.
 
-**Fallback** picks a second model for when the selected one isn't ready — for example while a new model is downloading, or when Apple Intelligence is unavailable. Presto never starts a download on its own, so an unconfigured model shows a reminder instead of a progress bar.
+**Fallback** picks a second model for when the selected one isn't ready — for example while a new model is downloading, or when Apple Intelligence is unavailable. Noutra never starts a download on its own, so an unconfigured model shows a reminder instead of a progress bar.
 
 Under **Settings → Advanced → Prompt & Behavior**, you can toggle keeping embedded foreign words when mixing languages (on by default) and add custom instructions to the translation system prompt.
 
 ## Install
 
 ```bash
-git clone https://github.com/phss97/presto.git
-cd presto
+git clone https://github.com/phss97/presto.git noutra
+cd noutra
 ./scripts/build-app.sh --install
 ```
 
-The script downloads llama.cpp, builds the app and installs it to `/Applications/Presto.app`. Then open Presto from Applications or Spotlight.
+The script downloads llama.cpp, builds the app and installs it to `/Applications/Noutra.app`. Then open Noutra from Applications or Spotlight.
 
-On first launch:
+When upgrading from Presto, keep only one copy running at a time. Both names use the same macOS bundle identifier, preferences and keyboard shortcuts. The installer leaves the old app in place.
 
-1. Grant **Accessibility** access when asked (System Settings → Privacy & Security → Accessibility). Presto needs it to read and replace the highlighted text.
+### First launch
+
+1. Grant **Accessibility** access when asked (System Settings → Privacy & Security → Accessibility). Noutra needs it to read and replace the highlighted text.
 2. Choose your default language and check the shortcuts.
-3. Close the window. Presto keeps running in the background and starts at login. Open the app again whenever you want to change settings.
+3. Close the window. Noutra keeps running in the background and starts at login. Open the app again whenever you want to change settings.
 
 ## Keep Accessibility access across rebuilds
 
-By default the build is signed ad hoc, so macOS treats every rebuild as a new app and you must grant Accessibility again. To avoid that, create a local signing certificate once:
+By default the build is signed ad hoc, so macOS treats every rebuild as a new app and you must grant Accessibility again. To avoid that, create a local signing certificate once if you don’t already have one.
 
 1. Open Keychain Access → Certificate Assistant → Create a Certificate.
-2. Name it `Presto Local Signing`, choose **Self Signed Root** and **Code Signing**, then click Create.
+2. Name it `Noutra Local Signing`, choose **Self Signed Root** and **Code Signing**, then click Create.
 
-The build script uses it automatically. To use a certificate with another name, set `PRESTO_SIGN_IDENTITY`. When macOS asks to use the key in your login keychain, enter your Mac login password and click **Always Allow**.
+The build script reuses an existing `Presto Local Signing` certificate when present. To select a certificate explicitly, set `NOUTRA_SIGN_IDENTITY`. The previous `PRESTO_SIGN_IDENTITY` variable also works. When macOS asks to use the key in your login keychain, enter your Mac login password and click **Always Allow**.
 
 ## Build options
 

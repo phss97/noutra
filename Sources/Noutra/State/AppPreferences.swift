@@ -132,14 +132,14 @@ public final class AppPreferences {
         }
     }
 
-    /// Off by default: Presto runs in the background and settings open when you launch the app.
+    /// Off by default: Noutra runs in the background and settings open when you launch the app.
     public var showMenuBarIcon: Bool {
         didSet {
             defaults.set(showMenuBarIcon, forKey: Keys.showMenuBarIcon)
         }
     }
 
-    /// Set once Presto has turned on launch at login for the first time, so it never re-enables it after you turn it off.
+    /// Set once Noutra has turned on launch at login for the first time, so it never re-enables it after you turn it off.
     public var didOfferLaunchAtLogin: Bool {
         didSet {
             defaults.set(didOfferLaunchAtLogin, forKey: Keys.didOfferLaunchAtLogin)

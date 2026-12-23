@@ -25,7 +25,7 @@ enum IconGeneratorMain {
 
     static func generateICNS(outputICNS: URL, previewDir: URL?) throws {
         let fm = FileManager.default
-        let tempIconset = fm.temporaryDirectory.appendingPathComponent("Presto-\(UUID().uuidString).iconset", isDirectory: true)
+        let tempIconset = fm.temporaryDirectory.appendingPathComponent("Noutra-\(UUID().uuidString).iconset", isDirectory: true)
         try fm.createDirectory(at: tempIconset, withIntermediateDirectories: true)
         defer {
             try? fm.removeItem(at: tempIconset)
@@ -46,7 +46,7 @@ enum IconGeneratorMain {
 
         for spec in specs {
             let pixels = spec.points * spec.scale
-            let iconView = PrestoAppIconView(size: CGFloat(pixels), fullBleed: true)
+            let iconView = NoutraAppIconView(size: CGFloat(pixels), fullBleed: true)
             try renderPNG(
                 view: iconView,
                 pointSize: spec.points,
@@ -76,7 +76,7 @@ enum IconGeneratorMain {
             if let cgImage = renderer.cgImage {
                 let rep = NSBitmapImageRep(cgImage: cgImage)
                 if let data = rep.representation(using: .png, properties: [:]) {
-                    try data.write(to: previewDir.appendingPathComponent("presto-icon-showcase.png"))
+                    try data.write(to: previewDir.appendingPathComponent("noutra-icon-showcase.png"))
                 }
             }
         }
@@ -88,7 +88,7 @@ private struct IconSystemShowcaseView: View {
         VStack(spacing: 28) {
             HStack(spacing: 36) {
                 VStack(spacing: 10) {
-                    PrestoAppIconView(size: 220)
+                    NoutraAppIconView(size: 220)
                     Text("App Icon (macOS Squircle)")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.secondary)
@@ -98,7 +98,7 @@ private struct IconSystemShowcaseView: View {
                     // Simulated Dark macOS Menu Bar
                     HStack(spacing: 16) {
                         Image(systemName: "wifi")
-                        PrestoMenuBarSimulatedTint(isDarkBar: true)
+                        NoutraMenuBarSimulatedTint(isDarkBar: true)
                         Image(systemName: "battery.100")
                         Text("Wed Nov 11  4:58 PM")
                             .font(.system(size: 12, weight: .medium))
@@ -114,7 +114,7 @@ private struct IconSystemShowcaseView: View {
                     // Simulated Light macOS Menu Bar
                     HStack(spacing: 16) {
                         Image(systemName: "wifi")
-                        PrestoMenuBarSimulatedTint(isDarkBar: false)
+                        NoutraMenuBarSimulatedTint(isDarkBar: false)
                         Image(systemName: "battery.100")
                         Text("Wed Nov 11  4:58 PM")
                             .font(.system(size: 12, weight: .medium))
@@ -134,19 +134,19 @@ private struct IconSystemShowcaseView: View {
                     // Zoomed Menu Bar Vector Inspection + Small App Sizes
                     HStack(spacing: 20) {
                         VStack(spacing: 4) {
-                            PrestoMenuBarSimulatedTint(isDarkBar: false, pointSize: 44)
+                            NoutraMenuBarSimulatedTint(isDarkBar: false, pointSize: 44)
                             Text("Menu Bar Mark")
                                 .font(.system(size: 10))
                                 .foregroundStyle(.secondary)
                         }
                         VStack(spacing: 4) {
-                            PrestoAppIconView(size: 48)
+                            NoutraAppIconView(size: 48)
                             Text("Settings 48pt")
                                 .font(.system(size: 10))
                                 .foregroundStyle(.secondary)
                         }
                         VStack(spacing: 4) {
-                            PrestoAppIconView(size: 22)
+                            NoutraAppIconView(size: 22)
                             Text("Popover 22pt")
                                 .font(.system(size: 10))
                                 .foregroundStyle(.secondary)
@@ -161,12 +161,12 @@ private struct IconSystemShowcaseView: View {
     }
 }
 
-private struct PrestoMenuBarSimulatedTint: View {
+private struct NoutraMenuBarSimulatedTint: View {
     let isDarkBar: Bool
     var pointSize: CGFloat = 18
 
     var body: some View {
-        Image(nsImage: PrestoBrandIcon.templateImage(pointSize: pointSize))
+        Image(nsImage: NoutraBrandIcon.templateImage(pointSize: pointSize))
             .renderingMode(.template)
             .resizable()
             .frame(width: pointSize, height: pointSize)

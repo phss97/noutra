@@ -2,7 +2,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_NAME="Presto"
+APP_NAME="Noutra"
+# Retain the macOS preference domain and signing identity across the rename.
 BUNDLE_ID="${BUNDLE_ID:-io.github.phss97.presto}"
 DIST_DIR="${ROOT_DIR}/dist"
 APP_BUNDLE="${DIST_DIR}/${APP_NAME}.app"
@@ -81,7 +82,7 @@ cp -R "${LLAMA_FRAMEWORK_SRC}" "${FRAMEWORKS_DIR}/llama.framework"
 echo "Generating AppIcon.icns..."
 mkdir -p "${ROOT_DIR}/.build"
 swiftc -parse-as-library \
-  "${ROOT_DIR}/Sources/Presto/UI/PrestoBrandIcon.swift" \
+  "${ROOT_DIR}/Sources/Noutra/UI/NoutraBrandIcon.swift" \
   "${ROOT_DIR}/scripts/generate-icon.swift" \
   -o "${ROOT_DIR}/.build/generate-icon"
 "${ROOT_DIR}/.build/generate-icon" "${RESOURCES_DIR}/AppIcon.icns"
@@ -99,7 +100,11 @@ if [[ "${BUNDLE_MODEL}" -eq 1 ]]; then
     echo "Bundling custom model $(basename "${CUSTOM_MODEL_FILE}") into app resources..."
     cp "${CUSTOM_MODEL_FILE}" "${RESOURCES_DIR}/Models/$(basename "${CUSTOM_MODEL_FILE}")"
   else
-    CACHED_MODEL="${HOME}/Library/Application Support/Presto/Models/${DEFAULT_MODEL_NAME}"
+    MODEL_DIR="${HOME}/Library/Application Support/Noutra/Models"
+    if [[ -d "${HOME}/Library/Application Support/Presto/Models" ]]; then
+      MODEL_DIR="${HOME}/Library/Application Support/Presto/Models"
+    fi
+    CACHED_MODEL="${MODEL_DIR}/${DEFAULT_MODEL_NAME}"
     if [[ -f "${CACHED_MODEL}" ]]; then
       echo "Copying cached ${DEFAULT_MODEL_NAME} into app resources..."
       cp "${CACHED_MODEL}" "${RESOURCES_DIR}/Models/${DEFAULT_MODEL_NAME}"
@@ -151,7 +156,11 @@ EOF
 
 # Ad-hoc signatures change with every build, so macOS forgets the Accessibility grant
 # after each reinstall. A stable self-signed certificate keeps the grant across rebuilds.
-SIGN_IDENTITY="${PRESTO_SIGN_IDENTITY:-Presto Local Signing}"
+SIGN_IDENTITY="${NOUTRA_SIGN_IDENTITY:-${PRESTO_SIGN_IDENTITY:-Noutra Local Signing}}"
+if [[ -z "${NOUTRA_SIGN_IDENTITY:-}" && -z "${PRESTO_SIGN_IDENTITY:-}" ]] &&
+    security find-identity -p codesigning | grep -F '"Presto Local Signing"' >/dev/null; then
+  SIGN_IDENTITY="Presto Local Signing"
+fi
 if ! security find-identity -p codesigning | grep -q "\"${SIGN_IDENTITY}\""; then
   echo "Warning: signing identity \"${SIGN_IDENTITY}\" not found; using an ad-hoc signature." >&2
   echo "         Accessibility permission will need to be re-granted after each install." >&2
@@ -169,6 +178,11 @@ if [[ "${INSTALL_APP}" -eq 1 ]]; then
   INSTALLED_BUNDLE="${INSTALL_DIR}/${APP_NAME}.app"
   echo "Installing to ${INSTALLED_BUNDLE}..."
   pkill -f "${APP_NAME}.app/Contents/MacOS/${APP_NAME}" 2>/dev/null || true
+  LEGACY_BUNDLE="${INSTALL_DIR}/Presto.app"
+  if [[ -f "${LEGACY_BUNDLE}/Contents/Info.plist" ]] &&
+      [[ "$(plutil -extract CFBundleIdentifier raw "${LEGACY_BUNDLE}/Contents/Info.plist")" == "${BUNDLE_ID}" ]]; then
+    echo "Quit the previous Presto build to avoid shortcut conflicts. The old app remains at ${LEGACY_BUNDLE}."
+  fi
   sleep 0.3
   rm -rf "${INSTALLED_BUNDLE}"
   ditto "${APP_BUNDLE}" "${INSTALLED_BUNDLE}"
