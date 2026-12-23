@@ -1,6 +1,6 @@
 # Noutra
 
-Noutra translates the text you highlight, in any app, with a keyboard shortcut. Translation runs on your Mac: it uses Apple Intelligence when available and falls back to a local model through llama.cpp. No text leaves your machine.
+Noutra translates the text you highlight, in any app, with a keyboard shortcut. Translation runs on your Mac using a local model through llama.cpp or Apple Intelligence. No text leaves your machine.
 
 | Shortcut | Action |
 | --- | --- |
@@ -17,19 +17,13 @@ You can change both shortcuts in settings.
 
 ## Translation model
 
-Settings → Translation Model lists one row per engine, each with its own action:
+Open **Settings → Translation Model** to choose your engine. **Gemma 4 E4B** (~5 GB) is the recommended download and the default on fresh installs. Apple Intelligence uses the system model. Existing selections and previously downloaded models stay available.
 
-| Option | Notes |
-| --- | --- |
-| Hy-MT2 7B (Recommended) | Tencent translation-tuned model, ~4.6 GB. Follows custom rules across 33 languages |
-| Gemma 4 E4B | Google generalist model with natural phrasing, ~5.0 GB. 140+ languages |
-| Qwen 3.5 9B | Alibaba generalist model, ~5.7 GB. Strongest context & custom rules across 201 languages |
-| Apple Intelligence | No download. Some text may be refused by Apple's on-device model |
-| Custom GGUF | Any GGUF file on your Mac, chosen with the file picker |
+- **Add Model…** lets you select one or more compatible local GGUF files. Select a row to use it. Keep the files in place. The minus button removes a model from the list and leaves the file on disk.
+- **Other Downloads** offers Hy-MT2 7B (~4.6 GB) and Qwen 3.5 9B (~5.7 GB). Noutra stores downloads in `~/Library/Application Support/Noutra/Models`. Existing installations keep using `~/Library/Application Support/Presto/Models`. Downloads only start when requested.
+- **Fallback** lets you choose another engine, including an added GGUF, if the primary is unavailable. If neither is ready, Noutra can reuse the last built-in local model used in this session.
 
-Click **Download** on a local model and Noutra stores it in `~/Library/Application Support/Noutra/Models`. Switching back to a model you already downloaded is instant.
-
-**Fallback** picks a second model for when the selected one isn't ready — for example while a new model is downloading, or when Apple Intelligence is unavailable. Noutra never starts a download on its own, so an unconfigured model shows a reminder instead of a progress bar.
+Noutra checks the GGUF file header when adding files. Model architecture and chat template support depend on the bundled llama.cpp version.
 
 Under **Settings → Advanced → Prompt & Behavior**, you can toggle keeping embedded foreign words when mixing languages (on by default) and add custom instructions to the translation system prompt.
 
@@ -65,7 +59,7 @@ The build script reuses an existing `Presto Local Signing` certificate when pres
 | Option | Effect |
 | --- | --- |
 | `--install [dir]` | Install the app to `/Applications`, or to `dir` |
-| `--bundle-model [file.gguf]` | Ship a local model inside the app (Hy-MT2 7B by default) |
+| `--bundle-model [file.gguf]` | Ship a local model inside the app (Gemma 4 E4B by default) |
 
 ## License
 

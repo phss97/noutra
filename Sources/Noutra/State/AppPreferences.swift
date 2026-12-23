@@ -1,57 +1,36 @@
 import Foundation
 import Observation
 
-public enum EnginePreference: String, CaseIterable, Codable, Identifiable, Sendable {
-    case hyMT2
-    case gemma4E4B
-    case qwen35
+public enum EnginePreference: Hashable, Identifiable, Sendable {
+    case local(LocalModel)
     case appleOnly
-    case custom
+    case custom(path: String)
 
-    public var id: String { rawValue }
+    static let recommended = EnginePreference.local(.gemma4E4B)
 
-    /// Local model this engine translates with; `nil` for Apple Intelligence and custom GGUFs.
-    public var localModel: LocalModel? {
+    public var id: String {
         switch self {
-        case .hyMT2:
-            return .hyMT2
-        case .gemma4E4B:
-            return .gemma4E4B
-        case .qwen35:
-            return .qwen35
-        case .appleOnly, .custom:
-            return nil
+        case .local(let model): return model.rawValue
+        case .appleOnly: return "appleOnly"
+        case .custom(let path): return "custom:" + path
         }
     }
 
     public var displayName: String {
         switch self {
-        case .hyMT2:
-            return "Hy-MT2 7B"
-        case .gemma4E4B:
-            return "Gemma 4 E4B"
-        case .qwen35:
-            return "Qwen 3.5 9B"
-        case .appleOnly:
-            return "Apple Intelligence"
-        case .custom:
-            return "Custom GGUF"
+        case .local(let model): return model.displayName
+        case .appleOnly: return "Apple Intelligence"
+        case .custom(let path): return URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
         }
     }
 
+    var localModel: LocalModel? {
+        guard case .local(let model) = self else { return nil }
+        return model
+    }
+
     public var shortTitle: String {
-        switch self {
-        case .custom:
-            return "Custom"
-        case .appleOnly:
-            return "Apple LLM"
-        case .hyMT2:
-            return "Hy-MT2 7B"
-        case .gemma4E4B:
-            return "Gemma 4 E4B"
-        case .qwen35:
-            return "Qwen 3.5 9B"
-        }
+        self == .appleOnly ? "Apple LLM" : displayName
     }
 }
 
@@ -60,6 +39,7 @@ public enum EnginePreference: String, CaseIterable, Codable, Identifiable, Senda
 public final class AppPreferences {
     public static let shared = AppPreferences()
 
+    // Keep the original keys so upgrades retain settings and shortcuts.
     private enum Keys {
         static let defaultLanguageCode = "presto.defaultLanguageCode"
         static let recentLanguageCodes = "presto.recentLanguageCodes"
@@ -68,13 +48,14 @@ public final class AppPreferences {
         static let enginePreference = "presto.enginePreference"
         static let fallbackEngine = "presto.fallbackEngine"
         static let customModelPath = "presto.customModelPath"
+        static let customModelPaths = "presto.customModelPaths"
         static let showMenuBarIcon = "presto.showMenuBarIcon"
         static let didOfferLaunchAtLogin = "presto.didOfferLaunchAtLogin"
         static let preserveMixedLanguages = "presto.preserveMixedLanguages"
         static let customInstructions = "presto.customInstructions"
     }
 
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
 
     public var defaultLanguageCode: String {
         didSet {
@@ -104,7 +85,7 @@ public final class AppPreferences {
 
     public var enginePreference: EnginePreference {
         didSet {
-            defaults.set(enginePreference.rawValue, forKey: Keys.enginePreference)
+            defaults.set(enginePreference.id, forKey: Keys.enginePreference)
             if fallbackEngine == enginePreference {
                 fallbackEngine = nil
             }
@@ -115,21 +96,35 @@ public final class AppPreferences {
     public var fallbackEngine: EnginePreference? {
         didSet {
             if let fallbackEngine {
-                defaults.set(fallbackEngine.rawValue, forKey: Keys.fallbackEngine)
+                defaults.set(fallbackEngine.id, forKey: Keys.fallbackEngine)
             } else {
                 defaults.removeObject(forKey: Keys.fallbackEngine)
             }
         }
     }
 
-    public var customModelPath: String? {
-        didSet {
-            if let customModelPath, !customModelPath.isEmpty {
-                defaults.set(customModelPath, forKey: Keys.customModelPath)
-            } else {
-                defaults.removeObject(forKey: Keys.customModelPath)
-            }
+    public private(set) var customModelPaths: [String] {
+        didSet { defaults.set(customModelPaths, forKey: Keys.customModelPaths) }
+    }
+
+    func addCustomModels(_ urls: [URL]) {
+        var seen = Set(customModelPaths.map { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path })
+        let newPaths = urls.compactMap { url -> String? in
+            let path = url.standardizedFileURL.resolvingSymlinksInPath().path
+            return seen.insert(path).inserted ? path : nil
         }
+        customModelPaths.append(contentsOf: newPaths)
+    }
+
+    func removeCustomModel(path: String) {
+        let removed = EnginePreference.custom(path: path)
+        if enginePreference == removed {
+            enginePreference = fallbackEngine ?? .recommended
+        }
+        if fallbackEngine == removed {
+            fallbackEngine = nil
+        }
+        customModelPaths.removeAll { $0 == path }
     }
 
     /// Off by default: Noutra runs in the background and settings open when you launch the app.
@@ -171,35 +166,32 @@ public final class AppPreferences {
         }
     }
 
-    private init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         self.defaultLanguageCode = defaults.string(forKey: Keys.defaultLanguageCode) ?? Language.defaultLanguage.code
         self.recentLanguageCodes = defaults.stringArray(forKey: Keys.recentLanguageCodes) ?? ["en", "pt-BR", "es", "fr", "de"]
         self.quickTranslateShortcut = Self.loadCodable(KeyShortcut.self, from: defaults, key: Keys.quickTranslateShortcut)
             ?? .defaultQuickTranslate
         self.pickerTranslateShortcut = Self.loadCodable(KeyShortcut.self, from: defaults, key: Keys.pickerTranslateShortcut)
             ?? .defaultLanguagePicker
-        let customPath = defaults.string(forKey: Keys.customModelPath)
-        var engine: EnginePreference
-        if let rawEngine = defaults.string(forKey: Keys.enginePreference) {
-            engine = Self.parseEngine(rawEngine) ?? .hyMT2
-            // A custom .gguf used to override "auto" and "llamaCppOnly", so migrate it to its own choice.
-            if (rawEngine == "auto" || rawEngine == "llamaCppOnly"),
-               let customPath, !customPath.isEmpty {
-                engine = .custom
-            }
+        let legacyPath = defaults.string(forKey: Keys.customModelPath).flatMap { $0.isEmpty ? nil : $0 }
+        let paths = defaults.stringArray(forKey: Keys.customModelPaths) ?? legacyPath.map { [$0] } ?? []
+        self.customModelPaths = paths
+        let rawEngine = defaults.string(forKey: Keys.enginePreference)
+        let engine: EnginePreference
+        if let legacyPath, ["custom", "auto", "llamaCppOnly"].contains(rawEngine ?? "") {
+            engine = .custom(path: legacyPath)
         } else {
-            engine = .hyMT2
+            engine = Self.parseEngine(rawEngine, paths: paths) ?? .recommended
         }
         self.enginePreference = engine
-        if let rawFallback = defaults.string(forKey: Keys.fallbackEngine),
-           let parsed = Self.parseEngine(rawFallback),
-           parsed != .custom,
-           parsed != engine {
-            self.fallbackEngine = parsed
-        } else {
-            self.fallbackEngine = nil
+        let fallback = Self.parseEngine(defaults.string(forKey: Keys.fallbackEngine), paths: paths)
+        self.fallbackEngine = fallback == engine ? nil : fallback
+        if legacyPath != nil {
+            defaults.set(paths, forKey: Keys.customModelPaths)
+            defaults.set(engine.id, forKey: Keys.enginePreference)
+            defaults.removeObject(forKey: Keys.customModelPath)
         }
-        self.customModelPath = customPath
         self.showMenuBarIcon = defaults.bool(forKey: Keys.showMenuBarIcon)
         self.didOfferLaunchAtLogin = defaults.bool(forKey: Keys.didOfferLaunchAtLogin)
         self.preserveMixedLanguages = defaults.object(forKey: Keys.preserveMixedLanguages) as? Bool ?? true
@@ -220,16 +212,16 @@ public final class AppPreferences {
         pickerTranslateShortcut = .defaultLanguagePicker
     }
 
-    private static func parseEngine(_ raw: String) -> EnginePreference? {
+    private static func parseEngine(_ raw: String?, paths: [String]) -> EnginePreference? {
+        guard let raw else { return nil }
         switch raw {
-        case "auto", "hyMT":
-            return .hyMT2
-        case "llamaCppOnly", "qwen":
-            return .qwen35
-        case "translateGemma":
-            return .gemma4E4B
+        case "auto", "hyMT": return .local(.hyMT2)
+        case "llamaCppOnly", "qwen": return .local(.qwen35)
+        case "translateGemma": return .local(.gemma4E4B)
+        case "appleOnly": return .appleOnly
         default:
-            return EnginePreference(rawValue: raw)
+            if let model = LocalModel(rawValue: raw) { return .local(model) }
+            return paths.map { EnginePreference.custom(path: $0) }.first { $0.id == raw }
         }
     }
 

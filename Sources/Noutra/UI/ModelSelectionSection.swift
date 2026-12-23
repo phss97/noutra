@@ -8,25 +8,60 @@ struct ModelSelectionSection: View {
     private let modelManager = ModelManager.shared
     private let coordinator = TranslationCoordinator.shared
 
+    private var engines: [EnginePreference] {
+        var result: [EnginePreference] = [.recommended, .appleOnly]
+        for model in LocalModel.allCases {
+            let engine = EnginePreference.local(model)
+            if engine != .recommended,
+               preferences.enginePreference == engine || preferences.fallbackEngine == engine
+                || modelManager.downloadingModel == model || modelManager.isReady(engine) {
+                result.append(engine)
+            }
+        }
+        return result + preferences.customModelPaths.map { .custom(path: $0) }
+    }
+
     var body: some View {
+        let visible = engines
+        let otherModels = LocalModel.allCases.filter { !visible.contains(.local($0)) }
         Section("Translation Model") {
             VStack(spacing: 0) {
-                ForEach(EnginePreference.allCases) { engine in
-                    if engine != EnginePreference.allCases.first {
+                ForEach(visible) { engine in
+                    if engine != visible.first {
                         Divider().padding(.leading, 26)
                     }
                     row(for: engine)
                 }
             }
 
-            Picker("Fallback", selection: fallbackBinding) {
+            HStack {
+                Button(action: chooseCustomModels) {
+                    Label("Add Model…", systemImage: "plus")
+                }
+                .help("Choose one or more local GGUF files")
+                Spacer()
+                if !otherModels.isEmpty {
+                    Menu("Other Downloads") {
+                        ForEach(otherModels) { model in
+                            Button("Download \(model.displayName) (\(model.sizeLabel))") {
+                                Task { try? await modelManager.download(model) }
+                            }
+                        }
+                    }
+                    .fixedSize()
+                    .disabled(modelManager.isDownloading)
+                }
+            }
+            .controlSize(.small)
+
+            Picker("Fallback", selection: $preferences.fallbackEngine) {
                 Text("None").tag(Optional<EnginePreference>.none)
-                ForEach(fallbackOptions) { engine in
-                    Text(engine.displayName).tag(Optional(engine))
+                ForEach(visible.filter { $0 != preferences.enginePreference }) { engine in
+                    Text(fallbackLabel(engine)).tag(Optional(engine))
                 }
             }
 
-            Text("Noutra switches to the fallback only when the selected model isn't ready. Nothing is downloaded until you click Download.")
+            Text("Noutra switches to the fallback only when the selected model isn't ready. Added files stay in their original location.")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -53,7 +88,9 @@ struct ModelSelectionSection: View {
                     HStack(spacing: 6) {
                         Text(engine.displayName)
                             .font(.system(size: 13, weight: .medium))
-                        if engine == .hyMT2 {
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if engine == .recommended {
                             Text("Recommended")
                                 .font(.system(size: 9.5, weight: .semibold))
                                 .foregroundStyle(Color.accentColor)
@@ -65,13 +102,17 @@ struct ModelSelectionSection: View {
                     Text(subtitle(for: engine))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
                 }
 
                 Spacer(minLength: 8)
             }
             .contentShape(Rectangle())
-            .onTapGesture { select(engine) }
+            .onTapGesture { preferences.enginePreference = engine }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { preferences.enginePreference = engine }
 
             trailing(for: engine)
                 .padding(.top, 1)
@@ -81,14 +122,13 @@ struct ModelSelectionSection: View {
 
     private func subtitle(for engine: EnginePreference) -> String {
         switch engine {
-        case .hyMT2, .gemma4E4B, .qwen35:
-            guard let model = engine.localModel else { return "" }
+        case .local(let model):
             return "\(model.summary) · \(model.sizeLabel)"
         case .appleOnly:
             let status = coordinator.appleBackend.availabilityStatus()
             return status.isAvailable ? "On-device · no download" : status.statusDescription
-        case .custom:
-            return modelManager.customModelURL?.lastPathComponent ?? "Pick any .gguf file on this Mac"
+        case .custom(let path):
+            return (path as NSString).abbreviatingWithTildeInPath
         }
     }
 
@@ -97,31 +137,38 @@ struct ModelSelectionSection: View {
         switch engine {
         case .appleOnly:
             statusTag(available: coordinator.appleBackend.availabilityStatus().isAvailable)
-        case .custom:
-            if modelManager.customModelURL != nil {
-                readyTag
-            } else {
-                Button("Choose…") { chooseCustomModel() }
-                    .controlSize(.small)
-            }
-        case .hyMT2, .gemma4E4B, .qwen35:
-            if let model = engine.localModel {
-                if modelManager.isDownloading, modelManager.downloadingModel == model {
-                    HStack(spacing: 6) {
-                        ProgressView(value: modelManager.downloadProgress)
-                            .frame(width: 64)
-                        Button("Cancel") { modelManager.cancelDownload() }
-                            .controlSize(.small)
-                    }
-                } else if modelManager.resolvedURL(for: model) != nil {
+        case .custom(let path):
+            HStack(spacing: 8) {
+                if modelManager.isReady(engine) {
                     readyTag
                 } else {
-                    Button("Download") {
-                        Task { try? await modelManager.download(model) }
-                    }
-                    .controlSize(.small)
-                    .disabled(modelManager.isDownloading)
+                    Text("Unavailable").font(.caption).foregroundStyle(.orange)
                 }
+                Button {
+                    preferences.removeCustomModel(path: path)
+                } label: {
+                    Image(systemName: "minus.circle")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Remove \(engine.displayName) from Noutra")
+                .help("Remove from Noutra and keep the file on disk")
+            }
+        case .local(let model):
+            if modelManager.isDownloading, modelManager.downloadingModel == model {
+                HStack(spacing: 6) {
+                    ProgressView(value: modelManager.downloadProgress)
+                        .frame(width: 64)
+                    Button("Cancel") { modelManager.cancelDownload() }
+                        .controlSize(.small)
+                }
+            } else if modelManager.resolvedURL(for: model) != nil {
+                readyTag
+            } else {
+                Button("Download") {
+                    Task { try? await modelManager.download(model) }
+                }
+                .controlSize(.small)
+                .disabled(modelManager.isDownloading)
             }
         }
     }
@@ -143,47 +190,37 @@ struct ModelSelectionSection: View {
             .foregroundStyle(.secondary)
     }
 
-    private func select(_ engine: EnginePreference) {
-        if engine == .custom, modelManager.customModelURL == nil {
-            chooseCustomModel()
-            return
+    private func fallbackLabel(_ engine: EnginePreference) -> String {
+        if case .custom(let path) = engine,
+           preferences.customModelPaths.filter({ EnginePreference.custom(path: $0).displayName == engine.displayName }).count > 1 {
+            return (path as NSString).abbreviatingWithTildeInPath
         }
-        preferences.enginePreference = engine
+        return engine.displayName
     }
 
-    private var fallbackOptions: [EnginePreference] {
-        EnginePreference.allCases.filter { $0 != preferences.enginePreference && $0 != .custom }
-    }
-
-    private var fallbackBinding: Binding<EnginePreference?> {
-        Binding(
-            get: { preferences.fallbackEngine },
-            set: { preferences.fallbackEngine = $0 == preferences.enginePreference ? nil : $0 }
-        )
-    }
-
-    private func chooseCustomModel() {
+    private func chooseCustomModels() {
         let panel = NSOpenPanel()
-        panel.title = "Select Custom GGUF Model"
+        panel.title = "Add GGUF Models"
+        panel.prompt = "Add"
         panel.canChooseDirectories = false
-        panel.canChooseFiles = true
-        panel.allowsMultipleSelection = false
+        panel.allowsMultipleSelection = true
         if let ggufType = UTType(filenameExtension: "gguf") {
             panel.allowedContentTypes = [ggufType]
         }
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard panel.runModal() == .OK else { return }
 
-        guard modelManager.isGGUFFile(url) else {
-            let alert = NSAlert()
-            alert.messageText = "Not a GGUF model"
-            alert.informativeText = "Choose a file that starts with GGUF. Noutra runs llama.cpp models in GGUF format only."
-            alert.runModal()
-            return
-        }
-
-        preferences.customModelPath = url.path
-        preferences.enginePreference = .custom
-        Task { await LlamaCppBackend.shared.unload() }
+        let invalid = panel.urls.filter { !modelManager.isGGUFFile($0) }
+        let installed = LocalModel.allCases.compactMap { modelManager.resolvedURL(for: $0)?.resolvingSymlinksInPath().path }
+        preferences.addCustomModels(panel.urls.filter {
+            !invalid.contains($0) && !installed.contains($0.resolvingSymlinksInPath().path)
+        })
         modelManager.refreshState()
+        if !invalid.isEmpty {
+            let alert = NSAlert()
+            alert.messageText = "Couldn’t add these files"
+            alert.informativeText = "Choose readable GGUF models. These files were skipped:\n" +
+                invalid.map(\.lastPathComponent).joined(separator: "\n")
+            alert.runModal()
+        }
     }
 }

@@ -146,25 +146,19 @@ public final class ModelManager {
         return nil
     }
 
-    /// The explicitly chosen custom `.gguf`, only when it exists on disk.
-    public var customModelURL: URL? {
-        _ = modelRevision
-        guard let path = AppPreferences.shared.customModelPath,
-              !path.isEmpty,
-              FileManager.default.fileExists(atPath: path) else {
-            return nil
+    func modelURL(for engine: EnginePreference) -> URL? {
+        switch engine {
+        case .appleOnly: return nil
+        case .local(let model): return resolvedURL(for: model)
+        case .custom(let path):
+            _ = modelRevision
+            let url = URL(fileURLWithPath: path)
+            return isGGUFFile(url) ? url : nil
         }
-        return URL(fileURLWithPath: path)
     }
 
-    /// True when the given engine can translate right now without a download.
-    /// Apple Intelligence is not covered: callers check its availability separately.
     public func isReady(_ engine: EnginePreference) -> Bool {
-        if engine == .custom {
-            return customModelURL != nil
-        }
-        guard let model = engine.localModel else { return false }
-        return resolvedURL(for: model) != nil
+        modelURL(for: engine) != nil
     }
 
     /// GGUF files start with the "GGUF" magic bytes.

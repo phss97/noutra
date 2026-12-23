@@ -29,6 +29,7 @@ let package = Package(
                 .linkedLibrary("c++"),
                 .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])
             ]
-        )
+        ),
+        .testTarget(name: "NoutraTests", dependencies: ["Noutra"])
     ]
 )

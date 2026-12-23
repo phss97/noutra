@@ -121,12 +121,8 @@ public final class TranslationCoordinator {
         case .appleOnly:
             return appleStatus.isAvailable ? "Apple Intelligence (On-Device)" : appleStatus.statusDescription
         case .custom:
-            if let url = ModelManager.shared.customModelURL {
-                return "Custom · \(url.lastPathComponent)"
-            }
-            return "Custom · no file chosen"
-        case .hyMT2, .gemma4E4B, .qwen35:
-            guard let model = primary.localModel else { return primary.displayName }
+            return ModelManager.shared.isReady(primary) ? primary.displayName : "Missing · \(primary.displayName)"
+        case .local(let model):
             return localSummary(for: model)
         }
     }
@@ -252,7 +248,7 @@ public final class TranslationCoordinator {
 
         switch engine {
         case .apple:
-            hudStatus = .translating(languageName: targetLanguage.englishName, engineBadge: "Apple LLM")
+            hudStatus = .translating(languageName: targetLanguage.englishName, engineBadge: badge(for: .appleOnly))
             onShowHUD?(anchor)
             return try await appleBackend.translate(
                 text: text,
@@ -261,13 +257,14 @@ public final class TranslationCoordinator {
                 customInstructions: customInstructions
             )
 
-        case .local(let model, let modelURL):
+        case .local(let selected, let modelURL):
+            let model = selected.localModel
             let alreadyLoaded = await LlamaCppBackend.shared.isModelLoaded()
             if !alreadyLoaded {
                 hudStatus = .loadingModel(languageName: targetLanguage.englishName)
                 onShowHUD?(anchor)
             } else {
-                hudStatus = .translating(languageName: targetLanguage.englishName, engineBadge: badge(for: model))
+                hudStatus = .translating(languageName: targetLanguage.englishName, engineBadge: badge(for: selected))
                 onShowHUD?(anchor)
             }
 
@@ -291,46 +288,27 @@ public final class TranslationCoordinator {
         }
     }
 
-    private enum ResolvedEngine {
+    enum ResolvedEngine: Equatable {
         case apple
-        case local(model: LocalModel?, url: URL)
+        case local(EnginePreference, URL)
     }
 
-    private func badge(for model: LocalModel?) -> String {
-        let primary = AppPreferences.shared.enginePreference
-        let isPrimary = model.map { primary.localModel == $0 } ?? (primary == .custom)
-        let name = model?.displayName ?? "Custom model"
-        return isPrimary ? name : "\(name) · fallback"
+    private func badge(for engine: EnginePreference) -> String {
+        let name = engine.shortTitle
+        return engine == AppPreferences.shared.enginePreference ? name : "\(name) · fallback"
     }
 
-    /// Primary engine if ready, then the chosen fallback, then whatever translated last.
-    /// Never downloads: the settings window owns that.
-    private func resolveEngine() throws -> ResolvedEngine {
-        let preferences = AppPreferences.shared
+    /// Primary engine if ready, then the chosen fallback, then the last built-in model.
+    func resolveEngine(preferences: AppPreferences = .shared) throws -> ResolvedEngine {
         let primary = preferences.enginePreference
-        let appleAvailable = appleBackend.availabilityStatus().isAvailable
-
-        if primary == .appleOnly, appleAvailable {
-            return .apple
-        }
-        if primary == .custom, let url = ModelManager.shared.customModelURL {
-            return .local(model: nil, url: url)
-        }
-        if let model = primary.localModel, let url = ModelManager.shared.resolvedURL(for: model) {
-            return .local(model: model, url: url)
-        }
-
-        if let fallback = preferences.fallbackEngine {
-            if fallback == .appleOnly, appleAvailable {
+        let candidates = [primary, preferences.fallbackEngine, lastUsedModel.map(EnginePreference.local)]
+        for engine in candidates.compactMap({ $0 }) {
+            if engine == .appleOnly, appleBackend.availabilityStatus().isAvailable {
                 return .apple
             }
-            if let model = fallback.localModel, let url = ModelManager.shared.resolvedURL(for: model) {
-                return .local(model: model, url: url)
+            if let url = ModelManager.shared.modelURL(for: engine) {
+                return .local(engine, url)
             }
-        }
-
-        if let lastUsedModel, let url = ModelManager.shared.resolvedURL(for: lastUsedModel) {
-            return .local(model: lastUsedModel, url: url)
         }
 
         throw NSError(
@@ -345,11 +323,10 @@ public final class TranslationCoordinator {
         case .appleOnly:
             return appleBackend.availabilityStatus().statusDescription
         case .custom:
-            return "Choose a custom .gguf model in Noutra settings"
-        case .hyMT2, .gemma4E4B, .qwen35:
+            return "Model unavailable. Add the GGUF again in Noutra settings"
+        case .local(let model):
             let name = primary.displayName
-            if let model = primary.localModel,
-               ModelManager.shared.isDownloading,
+            if ModelManager.shared.isDownloading,
                ModelManager.shared.downloadingModel == model {
                 return "Downloading \(name)…"
             }

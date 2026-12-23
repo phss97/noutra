@@ -16,6 +16,8 @@ public struct MenuBarContentView: View {
                     .font(.system(size: 13, weight: .semibold))
                 Spacer()
                 Text(preferences.enginePreference.shortTitle)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 7)
