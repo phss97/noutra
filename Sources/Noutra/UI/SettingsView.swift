@@ -21,8 +21,7 @@ public struct SettingsView: View {
                     NoutraAppIconView(size: 48)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text("Noutra")
-                                .font(.system(size: 16, weight: .semibold))
+                            NoutraWordmark(size: 18)
                             Text(Self.appVersion)
                                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                                 .foregroundStyle(.tertiary)

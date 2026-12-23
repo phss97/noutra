@@ -11,9 +11,8 @@ public struct MenuBarContentView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                NoutraAppIconView(size: 20)
-                Text("Noutra")
-                    .font(.system(size: 13, weight: .semibold))
+                NoutraAppIconView(size: 22)
+                NoutraWordmark(size: 14)
                 Spacer()
                 Text(preferences.enginePreference.shortTitle)
                     .lineLimit(1)

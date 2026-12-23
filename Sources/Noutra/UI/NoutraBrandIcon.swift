@@ -1,136 +1,87 @@
 import AppKit
-import CoreGraphics
+import CoreText
 import SwiftUI
 
-/// Speech bubble card shape with a subtle, continuous-style directional tail on either bottom corner.
-public struct NoutraBubbleShape: Shape {
-    public enum TailSide: Sendable {
-        case bottomLeft
-        case bottomRight
-    }
+/// Only the Noutra wordmark uses Plus Jakarta Sans. Register it for this process.
+struct NoutraWordmark: View {
+    let size: CGFloat
+    private static let face = "PlusJakartaSans-Regular_Bold"
 
-    public let tailSide: TailSide
-    public let cornerRadiusRatio: CGFloat
-    public let tailHeightRatio: CGFloat
-
-    public init(
-        tailSide: TailSide,
-        cornerRadiusRatio: CGFloat = 0.24,
-        tailHeightRatio: CGFloat = 0.11
-    ) {
-        self.tailSide = tailSide
-        self.cornerRadiusRatio = cornerRadiusRatio
-        self.tailHeightRatio = tailHeightRatio
-    }
-
-    public func path(in rect: CGRect) -> Path {
-        Self.makePath(
-            in: rect,
-            tailSide: tailSide,
-            cornerRadiusRatio: cornerRadiusRatio,
-            tailHeightRatio: tailHeightRatio
-        )
-    }
-
-    public static func makePath(
-        in rect: CGRect,
-        tailSide: TailSide,
-        cornerRadiusRatio: CGFloat = 0.24,
-        tailHeightRatio: CGFloat = 0.11
-    ) -> Path {
-        let tailH = rect.height * tailHeightRatio
-        let bodyRect = CGRect(
-            x: rect.minX,
-            y: rect.minY,
-            width: rect.width,
-            height: rect.height - tailH
-        )
-        let r = min(bodyRect.width, bodyRect.height) * cornerRadiusRatio
-
-        var path = Path()
-        let minX = bodyRect.minX
-        let maxX = bodyRect.maxX
-        let minY = bodyRect.minY
-        let maxY = bodyRect.maxY
-
-        path.move(to: CGPoint(x: minX + r, y: minY))
-        path.addLine(to: CGPoint(x: maxX - r, y: minY))
-        path.addArc(
-            center: CGPoint(x: maxX - r, y: minY + r),
-            radius: r,
-            startAngle: .degrees(-90),
-            endAngle: .degrees(0),
-            clockwise: false
-        )
-        path.addLine(to: CGPoint(x: maxX, y: maxY - r))
-        path.addArc(
-            center: CGPoint(x: maxX - r, y: maxY - r),
-            radius: r,
-            startAngle: .degrees(0),
-            endAngle: .degrees(90),
-            clockwise: false
-        )
-
-        switch tailSide {
-        case .bottomRight:
-            let tailTipX = maxX - r * 0.55
-            let tailTipY = rect.maxY
-            let tailRightBaseX = maxX - r * 0.85
-            let tailLeftBaseX = maxX - r * 1.95
-
-            path.addLine(to: CGPoint(x: tailRightBaseX, y: maxY))
-            path.addQuadCurve(
-                to: CGPoint(x: tailTipX, y: tailTipY),
-                control: CGPoint(x: tailRightBaseX + r * 0.12, y: maxY + tailH * 0.72)
-            )
-            path.addQuadCurve(
-                to: CGPoint(x: tailLeftBaseX, y: maxY),
-                control: CGPoint(x: tailLeftBaseX + r * 0.45, y: maxY + tailH * 0.88)
-            )
-            path.addLine(to: CGPoint(x: minX + r, y: maxY))
-
-        case .bottomLeft:
-            let tailRightBaseX = minX + r * 1.95
-            let tailLeftBaseX = minX + r * 0.85
-            let tailTipX = minX + r * 0.55
-            let tailTipY = rect.maxY
-
-            path.addLine(to: CGPoint(x: tailRightBaseX, y: maxY))
-            path.addQuadCurve(
-                to: CGPoint(x: tailTipX, y: tailTipY),
-                control: CGPoint(x: tailRightBaseX - r * 0.45, y: maxY + tailH * 0.88)
-            )
-            path.addQuadCurve(
-                to: CGPoint(x: tailLeftBaseX, y: maxY),
-                control: CGPoint(x: tailLeftBaseX - r * 0.12, y: maxY + tailH * 0.72)
-            )
-            path.addLine(to: CGPoint(x: minX + r, y: maxY))
+    private static let available: Bool = {
+        var url = Bundle.main.url(forResource: "PlusJakartaSans", withExtension: "ttf", subdirectory: "Fonts")
+        #if SWIFT_PACKAGE
+        if url == nil {
+            url = Bundle.module.url(forResource: "PlusJakartaSans", withExtension: "ttf", subdirectory: "Fonts")
         }
+        #else
+        // The standalone icon generator runs before the app is packaged.
+        if url == nil {
+            url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Fonts/PlusJakartaSans.ttf")
+        }
+        #endif
+        guard let url else { return false }
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        return NSFont(name: face, size: 16) != nil
+    }()
 
-        path.addArc(
-            center: CGPoint(x: minX + r, y: maxY - r),
-            radius: r,
-            startAngle: .degrees(90),
-            endAngle: .degrees(180),
-            clockwise: false
-        )
-        path.addLine(to: CGPoint(x: minX, y: minY + r))
-        path.addArc(
-            center: CGPoint(x: minX + r, y: minY + r),
-            radius: r,
-            startAngle: .degrees(180),
-            endAngle: .degrees(270),
-            clockwise: false
-        )
-        path.closeSubpath()
-        return path
+    var body: some View {
+        Text("Noutra")
+            .font(Self.available ? .custom(Self.face, fixedSize: size) : .system(size: size, weight: .bold))
+            .tracking(-0.046 * size)
+            .fixedSize()
     }
 }
 
-/// Full-color macOS Liquid Glass app icon view used both to generate `AppIcon.icns` and as an in-app badge.
+private extension LinearGradient {
+    static func iris(_ values: [Int]) -> LinearGradient {
+        let colors = values.map {
+            Color(.sRGB, red: Double(($0 >> 16) & 255) / 255,
+                  green: Double(($0 >> 8) & 255) / 255, blue: Double($0 & 255) / 255)
+        }
+        return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+/// Both paths share the 420-unit artboard. The right bubble has a lighter, narrower foot.
+private struct Bubble: Shape {
+    let right: Bool
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        func m(_ x: CGFloat, _ y: CGFloat) { p.move(to: CGPoint(x: x, y: y)) }
+        func l(_ x: CGFloat, _ y: CGFloat) { p.addLine(to: CGPoint(x: x, y: y)) }
+        func c(_ a: CGFloat, _ b: CGFloat, _ d: CGFloat, _ e: CGFloat, _ x: CGFloat, _ y: CGFloat) {
+            p.addCurve(to: CGPoint(x: x, y: y), control1: CGPoint(x: a, y: b), control2: CGPoint(x: d, y: e))
+        }
+        if right {
+            m(420, 0)
+            l(387, 76)
+            c(406, 90, 415.5, 109, 415.5, 135)
+            l(415.5, 277)
+            c(415.5, 307, 400, 332, 378, 343)
+            c(363, 351, 345, 345, 336, 330)
+            l(206, 107)
+            c(194, 87, 208, 62, 233, 62)
+            l(323, 62)
+        } else {
+            m(10, 420)
+            l(42, 345)
+            c(17, 333, 5, 311, 5, 281)
+            l(5, 142)
+            c(5, 99, 37, 67, 82, 67)
+            c(101, 67, 109, 76, 122, 98)
+            l(242, 301)
+            c(256, 325, 238, 352, 213, 352)
+            l(110, 352)
+        }
+        p.closeSubpath()
+        let s = min(rect.width, rect.height) / 420
+        return p.applying(CGAffineTransform(a: s, b: 0, c: 0, d: s, tx: rect.minX, ty: rect.minY))
+    }
+}
+
 public struct NoutraAppIconView: View {
     public let size: CGFloat
-    /// `true` for the `.icns`: square, opaque corners, no mask, letting macOS 26 draw its own squircle.
     public let fullBleed: Bool
 
     public init(size: CGFloat = 64, fullBleed: Bool = false) {
@@ -139,185 +90,36 @@ public struct NoutraAppIconView: View {
     }
 
     public var body: some View {
+        let tile = RoundedRectangle(cornerRadius: fullBleed ? 0 : size * 0.225, style: .continuous)
+        let mark = size * 0.695
         ZStack {
-            squircleBody(bodySize: size, cornerRadius: fullBleed ? 0 : size * 0.225)
-                .frame(width: size, height: size)
+            tile.fill(LinearGradient.iris([0xFFFFFF, 0xF5F6FF, 0xD9DEF1]))
+            if !fullBleed {
+                tile.strokeBorder(
+                    LinearGradient(colors: [.black.opacity(0.08), .white.opacity(0.12), .black.opacity(0.12)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: size * 0.005
+                )
+            }
+            ForEach([false, true], id: \.self) { right in
+                let bubble = Bubble(right: right)
+                let colors = right ? [0xFD8BEF, 0xB258FF, 0x6936E5] : [0x54BBFF, 0x3463FF, 0x2732C9]
+                bubble.fill(LinearGradient.iris(colors))
+                    .overlay {
+                        bubble.stroke(
+                            LinearGradient(colors: [.white.opacity(0.46), .white.opacity(0.03), .black.opacity(0.13)],
+                                           startPoint: .top, endPoint: .bottom),
+                            style: StrokeStyle(lineWidth: mark * 0.013, lineJoin: .round)
+                        ).clipShape(bubble)
+                    }
+                    .frame(width: mark, height: mark)
+                    .shadow(color: .black.opacity(0.12), radius: mark * 0.035, y: mark * 0.024)
+            }
         }
         .frame(width: size, height: size)
     }
-
-    @ViewBuilder
-    private func squircleBody(bodySize: CGFloat, cornerRadius: CGFloat) -> some View {
-        let squircle = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-
-        ZStack {
-            // 1. Rich sapphire-cobalt-cyan base gradient
-            squircle
-                .fill(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color(red: 0.14, green: 0.62, blue: 0.99), location: 0.0),
-                            .init(color: Color(red: 0.08, green: 0.35, blue: 0.88), location: 0.52),
-                            .init(color: Color(red: 0.05, green: 0.14, blue: 0.45), location: 1.0)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-
-            // 2. Luminous cyan top-left bloom + deep indigo bottom-right glow
-            squircle
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(red: 0.42, green: 0.88, blue: 1.0).opacity(0.45),
-                            Color.clear
-                        ],
-                        center: UnitPoint(x: 0.22, y: 0.16),
-                        startRadius: 0,
-                        endRadius: bodySize * 0.65
-                    )
-                )
-
-            squircle
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(red: 0.36, green: 0.20, blue: 0.90).opacity(0.32),
-                            Color.clear
-                        ],
-                        center: UnitPoint(x: 0.82, y: 0.88),
-                        startRadius: 0,
-                        endRadius: bodySize * 0.60
-                    )
-                )
-
-            // 3. Top liquid-glass specular sheen
-            squircle
-                .fill(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color.white.opacity(0.22), location: 0.0),
-                            .init(color: Color.white.opacity(0.04), location: 0.32),
-                            .init(color: Color.clear, location: 0.55)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-
-            // 4. Back bubble (Top-Left: Frosted translucent glass card with 'A')
-            let backW = bodySize * 0.47
-            let backH = bodySize * 0.44
-            let backShape = NoutraBubbleShape(tailSide: .bottomLeft, cornerRadiusRatio: 0.25, tailHeightRatio: 0.10)
-
-            ZStack {
-                backShape
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.34),
-                                Color(red: 0.72, green: 0.90, blue: 1.0).opacity(0.16)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .overlay {
-                        backShape
-                            .stroke(
-                                LinearGradient(
-                                    colors: [
-                                        Color.white.opacity(0.68),
-                                        Color.white.opacity(0.18)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: max(0.75, bodySize * 0.0055)
-                            )
-                    }
-
-                if bodySize >= 32 {
-                    Text("A")
-                        .font(.system(size: bodySize * 0.205, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.96))
-                        .shadow(color: Color.black.opacity(0.16), radius: bodySize * 0.008, x: 0, y: bodySize * 0.004)
-                        .offset(x: -bodySize * 0.045, y: -bodySize * 0.042)
-                }
-            }
-            .frame(width: backW, height: backH)
-            .shadow(color: Color(red: 0.02, green: 0.08, blue: 0.28).opacity(0.22), radius: bodySize * 0.022, x: 0, y: bodySize * 0.012)
-            .offset(x: -bodySize * 0.115, y: -bodySize * 0.10)
-
-            // 5. Front bubble (Bottom-Right: Crisp pearl-white glass card with '文')
-            let frontW = bodySize * 0.49
-            let frontH = bodySize * 0.46
-            let frontShape = NoutraBubbleShape(tailSide: .bottomRight, cornerRadiusRatio: 0.25, tailHeightRatio: 0.10)
-
-            ZStack {
-                frontShape
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white,
-                                Color(red: 0.90, green: 0.96, blue: 1.0)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .overlay {
-                        frontShape
-                            .stroke(Color.white.opacity(0.95), lineWidth: max(0.6, bodySize * 0.004))
-                    }
-
-                Text("文")
-                    .font(.system(size: bodySize * 0.225, weight: .bold))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.07, green: 0.25, blue: 0.72),
-                                Color(red: 0.11, green: 0.47, blue: 0.95)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .offset(x: 0, y: -bodySize * 0.024)
-            }
-            .frame(width: frontW, height: frontH)
-            .shadow(
-                color: Color(red: 0.02, green: 0.07, blue: 0.26).opacity(0.42),
-                radius: bodySize * 0.036,
-                x: -bodySize * 0.010,
-                y: bodySize * 0.018
-            )
-            .offset(x: bodySize * 0.115, y: bodySize * 0.115)
-
-            // 6. Outer squircle inner specular rim
-            squircle
-                .strokeBorder(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color.white.opacity(0.50), location: 0.0),
-                            .init(color: Color.white.opacity(0.10), location: 0.45),
-                            .init(color: Color.white.opacity(0.22), location: 1.0)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: max(0.5, bodySize * 0.0032)
-                )
-        }
-        // Keep the body exactly square: macOS 26 puts icons that aren't a true squircle in a gray tile.
-        .frame(width: bodySize, height: bodySize)
-        .clipShape(squircle)
-    }
 }
 
-/// Monochrome template vector mark sharing the exact overlapping `A` + `文` bubble silhouette,
-/// engineered for crisp rendering at `13–18pt` in the macOS menu bar, HUD pill, and picker header.
 public struct NoutraTemplateMarkView: View {
     public let size: CGFloat
 
@@ -327,6 +129,7 @@ public struct NoutraTemplateMarkView: View {
 
     public var body: some View {
         Image(nsImage: NoutraBrandIcon.templateImage(pointSize: size))
+            .renderingMode(.template)
             .interpolation(.high)
             .resizable()
             .frame(width: size, height: size)
@@ -376,108 +179,15 @@ public enum NoutraBrandIcon {
         return ctx.makeImage()
     }
 
-    /// CoreGraphics vector renderer using top-left flipped coordinates (`0...18` normalized grid).
     public static func drawTemplateMark(in ctx: CGContext, size: CGSize) {
-        let scale = min(size.width, size.height) / 18.0
+        let inset = min(size.width, size.height) * 0.045
+        let box = CGRect(origin: .zero, size: size).insetBy(dx: inset, dy: inset)
         ctx.saveGState()
-        ctx.scaleBy(x: scale, y: scale)
-
-        let backRect = CGRect(x: 1.0, y: 1.1, width: 10.2, height: 9.6)
-        let frontRect = CGRect(x: 6.8, y: 6.9, width: 10.2, height: 9.8)
-
-        let backBubble = NoutraBubbleShape.makePath(
-            in: backRect,
-            tailSide: .bottomLeft,
-            cornerRadiusRatio: 0.25,
-            tailHeightRatio: 0.11
-        ).cgPath
-
-        let frontBubble = NoutraBubbleShape.makePath(
-            in: frontRect,
-            tailSide: .bottomRight,
-            cornerRadiusRatio: 0.25,
-            tailHeightRatio: 0.11
-        ).cgPath
-
-        // Draw in a transparency layer so knockouts (.clear blend mode) only affect our mark
-        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-
-        // 1. Back bubble: crisp stroked outline + subtle 12% frosted interior tint + geometric 'A'
-        ctx.saveGState()
-        ctx.setFillColor(NSColor.black.withAlphaComponent(0.12).cgColor)
-        ctx.addPath(backBubble)
-        ctx.fillPath()
-
-        ctx.setStrokeColor(NSColor.black.cgColor)
-        ctx.setLineWidth(1.35)
-        ctx.setLineJoin(.round)
-        ctx.addPath(backBubble)
-        ctx.strokePath()
-
-        // Geometric 'A' in upper-left of back bubble (x: 3.1...6.5, y: 3.1...7.2)
-        ctx.setLineCap(.round)
-        ctx.setLineJoin(.round)
-        ctx.setLineWidth(1.25)
-        let aPath = CGMutablePath()
-        aPath.move(to: CGPoint(x: 3.25, y: 7.05))
-        aPath.addLine(to: CGPoint(x: 4.80, y: 3.15))
-        aPath.addLine(to: CGPoint(x: 6.35, y: 7.05))
-        aPath.move(to: CGPoint(x: 3.72, y: 5.85))
-        aPath.addLine(to: CGPoint(x: 5.88, y: 5.85))
-        ctx.addPath(aPath)
-        ctx.strokePath()
-        ctx.restoreGState()
-
-        // 2. Knockout halo around front bubble so the overlap reads cleanly at 16-18pt
-        ctx.saveGState()
-        ctx.setBlendMode(.clear)
-        ctx.addPath(frontBubble)
-        ctx.fillPath()
-        ctx.setLineWidth(2.5)
-        ctx.setLineJoin(.round)
-        ctx.addPath(frontBubble)
-        ctx.strokePath()
-        ctx.restoreGState()
-
-        // 3. Solid front bubble
-        ctx.saveGState()
+        defer { ctx.restoreGState() }
         ctx.setFillColor(NSColor.black.cgColor)
-        ctx.addPath(frontBubble)
-        ctx.fillPath()
-        ctx.restoreGState()
-
-        // 4. Knock out crisp geometric '文' inside front bubble (center ~ (11.9, 11.3))
-        ctx.saveGState()
-        ctx.setBlendMode(.clear)
-        ctx.setLineCap(.round)
-        ctx.setLineJoin(.round)
-        ctx.setLineWidth(1.28)
-
-        let wenPath = CGMutablePath()
-        // Top short dot/stroke
-        wenPath.move(to: CGPoint(x: 11.90, y: 8.55))
-        wenPath.addLine(to: CGPoint(x: 11.90, y: 9.65))
-        // Horizontal top bar
-        wenPath.move(to: CGPoint(x: 9.25, y: 9.75))
-        wenPath.addLine(to: CGPoint(x: 14.55, y: 9.75))
-        // Right-to-left sweeping stroke (丿)
-        wenPath.move(to: CGPoint(x: 13.35, y: 9.85))
-        wenPath.addQuadCurve(
-            to: CGPoint(x: 9.35, y: 13.85),
-            control: CGPoint(x: 12.45, y: 12.45)
-        )
-        // Left-to-right sweeping stroke (捺)
-        wenPath.move(to: CGPoint(x: 10.35, y: 10.55))
-        wenPath.addQuadCurve(
-            to: CGPoint(x: 14.45, y: 13.85),
-            control: CGPoint(x: 11.65, y: 12.55)
-        )
-
-        ctx.addPath(wenPath)
-        ctx.strokePath()
-        ctx.restoreGState()
-
-        ctx.endTransparencyLayer()
-        ctx.restoreGState()
+        for right in [false, true] {
+            ctx.addPath(Bubble(right: right).path(in: box).cgPath)
+            ctx.fillPath()
+        }
     }
 }

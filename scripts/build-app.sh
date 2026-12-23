@@ -79,6 +79,8 @@ fi
 
 cp -R "${LLAMA_FRAMEWORK_SRC}" "${FRAMEWORKS_DIR}/llama.framework"
 
+cp -R "${ROOT_DIR}/Sources/Noutra/Fonts" "${RESOURCES_DIR}/Fonts"
+
 echo "Generating AppIcon.icns..."
 mkdir -p "${ROOT_DIR}/.build"
 swiftc -parse-as-library \

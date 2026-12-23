@@ -18,6 +18,7 @@ let package = Package(
             name: "Noutra",
             dependencies: ["llama"],
             path: "Sources/Noutra",
+            resources: [.copy("Fonts")],
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("SwiftUI"),

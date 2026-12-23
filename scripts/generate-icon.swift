@@ -83,94 +83,55 @@ enum IconGeneratorMain {
     }
 }
 
-private struct IconSystemShowcaseView: View {
-    var body: some View {
-        VStack(spacing: 28) {
-            HStack(spacing: 36) {
-                VStack(spacing: 10) {
-                    NoutraAppIconView(size: 220)
-                    Text("App Icon (macOS Squircle)")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
-
-                VStack(alignment: .leading, spacing: 16) {
-                    // Simulated Dark macOS Menu Bar
-                    HStack(spacing: 16) {
-                        Image(systemName: "wifi")
-                        NoutraMenuBarSimulatedTint(isDarkBar: true)
-                        Image(systemName: "battery.100")
-                        Text("Wed Nov 11  4:58 PM")
-                            .font(.system(size: 12, weight: .medium))
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 7)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Color(red: 0.11, green: 0.13, blue: 0.18))
-                    )
-
-                    // Simulated Light macOS Menu Bar
-                    HStack(spacing: 16) {
-                        Image(systemName: "wifi")
-                        NoutraMenuBarSimulatedTint(isDarkBar: false)
-                        Image(systemName: "battery.100")
-                        Text("Wed Nov 11  4:58 PM")
-                            .font(.system(size: 12, weight: .medium))
-                    }
-                    .foregroundStyle(Color.black.opacity(0.88))
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 7)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Color(red: 0.91, green: 0.93, blue: 0.96))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
-                            }
-                    )
-
-                    // Zoomed Menu Bar Vector Inspection + Small App Sizes
-                    HStack(spacing: 20) {
-                        VStack(spacing: 4) {
-                            NoutraMenuBarSimulatedTint(isDarkBar: false, pointSize: 44)
-                            Text("Menu Bar Mark")
-                                .font(.system(size: 10))
-                                .foregroundStyle(.secondary)
-                        }
-                        VStack(spacing: 4) {
-                            NoutraAppIconView(size: 48)
-                            Text("Settings 48pt")
-                                .font(.system(size: 10))
-                                .foregroundStyle(.secondary)
-                        }
-                        VStack(spacing: 4) {
-                            NoutraAppIconView(size: 22)
-                            Text("Popover 22pt")
-                                .font(.system(size: 10))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.top, 4)
-                }
-            }
-        }
-        .padding(32)
-        .background(Color(red: 0.97, green: 0.97, blue: 0.98))
+private extension Color {
+    init(rgb: Int) {
+        self.init(.sRGB, red: Double((rgb >> 16) & 255) / 255, green: Double((rgb >> 8) & 255) / 255,
+                  blue: Double(rgb & 255) / 255)
     }
 }
 
-private struct NoutraMenuBarSimulatedTint: View {
-    let isDarkBar: Bool
-    var pointSize: CGFloat = 18
-
+private struct PreviewMenuBar: View {
+    let dark: Bool
     var body: some View {
-        Image(nsImage: NoutraBrandIcon.templateImage(pointSize: pointSize))
-            .renderingMode(.template)
-            .resizable()
-            .frame(width: pointSize, height: pointSize)
-            .foregroundStyle(isDarkBar ? Color.white : Color.black.opacity(0.88))
+        HStack(spacing: 16) {
+            Image(systemName: "wifi")
+            NoutraTemplateMarkView(size: 18)
+            Image(systemName: "battery.100")
+            Text("Wed Nov 11  4:58 PM").font(.system(size: 12, weight: .medium))
+        }
+        .foregroundStyle(dark ? .white : .black.opacity(0.88))
+        .frame(width: 260, height: 32)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(rgb: dark ? 0x1c212e : 0xe8ecf4)))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.black.opacity(0.075)))
+    }
+}
+
+private struct IconSystemShowcaseView: View {
+    var body: some View {
+        HStack(spacing: 36) {
+            VStack(spacing: 9) {
+                NoutraAppIconView(size: 220).shadow(color: .black.opacity(0.10), radius: 4, y: 3)
+                NoutraWordmark(size: 25).foregroundStyle(Color(rgb: 0x171937)).frame(height: 33)
+            }
+            VStack(spacing: 16) {
+                PreviewMenuBar(dark: true)
+                PreviewMenuBar(dark: false)
+                HStack(spacing: 0) {
+                    VStack(spacing: 5) {
+                        NoutraTemplateMarkView(size: 44).foregroundStyle(Color(rgb: 0x202122)).frame(height: 48)
+                        Text("Menu Bar Mark")
+                    }.frame(width: 92)
+                    VStack(spacing: 5) {
+                        NoutraAppIconView(size: 48)
+                        Text("Settings 48pt")
+                    }.frame(width: 88)
+                    VStack(spacing: 5) {
+                        NoutraAppIconView(size: 22).frame(height: 48)
+                        Text("Popover 22pt")
+                    }.frame(width: 80)
+                }.padding(.top, 4).font(.system(size: 10)).foregroundStyle(Color(rgb: 0x686979))
+            }.offset(y: -8)
+        }.padding(32).background(.white).environment(\.colorScheme, .light)
     }
 }
 
