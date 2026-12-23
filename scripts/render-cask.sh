@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 dmg="${1:?Supply the path to Noutra-X.Y.Z-arm64.dmg}"
-repo="${NOUTRA_REPO:-phss97/presto}"
+repo="${NOUTRA_REPO:-phss97/noutra}"
 if [[ ! -f "$dmg" || ! "${dmg##*/}" =~ ^Noutra-([0-9]+\.[0-9]+\.[0-9]+)-arm64\.dmg$ ]]; then
   echo "Expected a versioned Apple Silicon release DMG." >&2
   exit 1

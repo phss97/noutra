@@ -24,11 +24,11 @@ The local disk image ends in `-local.dmg`. Use it to test the package, and keep 
 ```sh
 export NOUTRA_SIGN_IDENTITY='Developer ID Application: Your Name (TEAMID)'
 export NOUTRA_NOTARY_PROFILE=noutra-notary
-export NOUTRA_REPO=phss97/presto
+export NOUTRA_REPO=phss97/noutra
 ./scripts/package-dmg.sh --release
 ```
 
-Only distribute the image from a successful release run. It contains no models. If the GitHub repository changes name, update `NOUTRA_REPO` and the README before packaging. The macOS bundle identifier should stay stable.
+Only distribute the image from a successful release run. It contains no models. For a fork, set `NOUTRA_REPO` to its GitHub owner and repository name before packaging so the generated cask links to the correct release.
 
 ## Publish a GitHub release
 

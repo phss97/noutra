@@ -16,7 +16,7 @@ You can change both shortcuts in settings.
 Use macOS 26 or later and Swift 6.2 or newer. Install Apple’s Command Line Tools with `xcode-select --install` if needed. This build has been tested on Apple Silicon.
 
 ```sh
-git clone https://github.com/phss97/presto.git noutra
+git clone https://github.com/phss97/noutra.git
 cd noutra
 ./scripts/build-app.sh --install
 open /Applications/Noutra.app
@@ -26,7 +26,7 @@ The build script fetches a pinned llama.cpp framework, checks its SHA-256 digest
 
 ### Upgrading from Presto
 
-The installer closes the old app and saves a ZIP in `~/Library/Application Support/Noutra/Backups` before replacing it. Noutra reuses your settings, shortcuts and downloaded models. The repository URL and macOS bundle identifier still use the original name.
+The installer closes the old app and saves a ZIP in `~/Library/Application Support/Noutra/Backups` before replacing it. Noutra keeps Presto’s macOS bundle identifier and reuses your settings, shortcuts and downloaded models.
 
 ### First launch
 
